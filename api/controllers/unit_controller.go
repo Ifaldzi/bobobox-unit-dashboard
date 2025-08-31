@@ -1,10 +1,13 @@
 package controllers
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/go-playground/validator/v10"
 	"github.com/ifaldzi/unit-dashboard-bobobox/dto"
+	"github.com/ifaldzi/unit-dashboard-bobobox/exception"
 	"github.com/ifaldzi/unit-dashboard-bobobox/services"
 )
 
@@ -21,8 +24,14 @@ func NewUnitController(service *services.UnitService) *UnitController {
 func (controller UnitController) Create(ctx *gin.Context) {
 	var payload dto.CreateUnitRequest
 	if err := ctx.ShouldBindBodyWithJSON(&payload); err != nil {
-		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
+		var error validator.ValidationErrors
+		if errors.As(err, &error) {
+			panic(exception.ValidationError{
+				Errors: error,
+			})
+		}
+
+		panic(err)
 	}
 
 	result := controller.service.Create(payload)
