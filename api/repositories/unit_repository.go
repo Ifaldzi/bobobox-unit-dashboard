@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/ifaldzi/unit-dashboard-bobobox/db"
+	"github.com/ifaldzi/unit-dashboard-bobobox/dto"
 	"github.com/ifaldzi/unit-dashboard-bobobox/models"
 	"gorm.io/gorm"
 )
@@ -27,4 +28,28 @@ func (repo UnitRepository) Create(data *models.Unit) error {
 	}
 
 	return nil
+}
+
+func (repo UnitRepository) FindAll(query dto.GetAllUnitQuery) ([]models.Unit, error) {
+	var units []models.Unit
+	queryDb := repo.DB.Model(&models.Unit{})
+
+	if query.Name != nil {
+		queryDb = queryDb.Where("name LIKE ?", "%"+*query.Name+"%")
+	}
+
+	if query.Type != nil {
+		queryDb = queryDb.Where("type = ?", *query.Type)
+	}
+
+	if query.Status != nil {
+		queryDb = queryDb.Where("status = ?", *query.Status)
+	}
+
+	result := queryDb.Find(&units)
+	if result.Error != nil {
+		return nil, result.Error
+	}
+
+	return units, nil
 }

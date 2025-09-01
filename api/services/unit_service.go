@@ -32,3 +32,12 @@ func (service UnitService) Create(data dto.CreateUnitRequest) models.Unit {
 
 	return newUnit
 }
+
+func (service UnitService) FindAll(query dto.GetAllUnitQuery) []models.Unit {
+	units, err := service.repository.FindAll(query)
+	if err != nil {
+		panic(err)
+	}
+
+	return units
+}

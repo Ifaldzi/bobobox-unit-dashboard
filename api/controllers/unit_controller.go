@@ -38,3 +38,21 @@ func (controller UnitController) Create(ctx *gin.Context) {
 
 	ctx.JSON(http.StatusCreated, result)
 }
+
+func (controller UnitController) GetAll(ctx *gin.Context) {
+	var query dto.GetAllUnitQuery
+	if err := ctx.ShouldBind(&query); err != nil {
+		var error validator.ValidationErrors
+		if errors.As(err, &error) {
+			panic(exception.ValidationError{
+				Errors: error,
+			})
+		}
+
+		panic(err)
+	}
+
+	result := controller.service.FindAll(query)
+
+	ctx.JSON(http.StatusOK, result)
+}
