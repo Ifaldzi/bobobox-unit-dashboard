@@ -6,6 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
+	"github.com/google/uuid"
 	"github.com/ifaldzi/unit-dashboard-bobobox/dto"
 	"github.com/ifaldzi/unit-dashboard-bobobox/exception"
 	"github.com/ifaldzi/unit-dashboard-bobobox/services"
@@ -53,6 +54,14 @@ func (controller UnitController) GetAll(ctx *gin.Context) {
 	}
 
 	result := controller.service.FindAll(query)
+
+	ctx.JSON(http.StatusOK, result)
+}
+
+func (controller UnitController) GetById(ctx *gin.Context) {
+	id := ctx.Param("id")
+
+	result := controller.service.FindById(uuid.MustParse(id))
 
 	ctx.JSON(http.StatusOK, result)
 }

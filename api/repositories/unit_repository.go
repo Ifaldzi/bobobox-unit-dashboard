@@ -1,8 +1,10 @@
 package repositories
 
 import (
+	"errors"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/ifaldzi/unit-dashboard-bobobox/db"
 	"github.com/ifaldzi/unit-dashboard-bobobox/dto"
 	"github.com/ifaldzi/unit-dashboard-bobobox/models"
@@ -52,4 +54,19 @@ func (repo UnitRepository) FindAll(query dto.GetAllUnitQuery) ([]models.Unit, er
 	}
 
 	return units, nil
+}
+
+func (repo UnitRepository) FindById(id uuid.UUID) (*models.Unit, error) {
+	var unit models.Unit
+
+	result := repo.DB.First(&unit, id)
+	if result.Error != nil {
+		if errors.Is(result.Error, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+
+		return nil, result.Error
+	}
+
+	return &unit, nil
 }
