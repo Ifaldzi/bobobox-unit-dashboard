@@ -16,7 +16,6 @@ func ErrorHandler() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		defer func() {
 			err := recover()
-			// log.Fatal(reflect.TypeOf(err).Kind())
 			if err != nil {
 				c.Abort()
 
