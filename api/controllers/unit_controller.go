@@ -65,3 +65,22 @@ func (controller UnitController) GetById(ctx *gin.Context) {
 
 	ctx.JSON(http.StatusOK, result)
 }
+
+func (controller UnitController) Update(ctx *gin.Context) {
+	id := ctx.Param("id")
+	var payload dto.UpdateUnitRequest
+	if err := ctx.ShouldBind(&payload); err != nil {
+		var error validator.ValidationErrors
+		if errors.As(err, &error) {
+			panic(exception.ValidationError{
+				Errors: error,
+			})
+		}
+
+		panic(err)
+	}
+
+	result := controller.service.Update(uuid.MustParse(id), payload)
+
+	ctx.JSON(http.StatusOK, result)
+}

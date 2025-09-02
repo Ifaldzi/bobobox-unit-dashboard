@@ -70,3 +70,12 @@ func (repo UnitRepository) FindById(id uuid.UUID) (*models.Unit, error) {
 
 	return &unit, nil
 }
+
+func (repo UnitRepository) Update(id uuid.UUID, data *models.Unit) error {
+	result := repo.DB.Model(&models.Unit{}).Where("id = ?", id).Updates(data)
+	if result.Error != nil {
+		return result.Error
+	}
+
+	return nil
+}

@@ -28,6 +28,10 @@ func ErrorHandler() gin.HandlerFunc {
 					return
 				}
 
+				if badRequestError(c, err) {
+					return
+				}
+
 				internalServerError(c, err)
 			}
 		}()
@@ -69,6 +73,19 @@ func notFoundError(c *gin.Context, err interface{}) bool {
 	exception, ok := err.(NotFoundError)
 	if ok {
 		c.JSON(http.StatusNotFound, ErrorResponse{
+			Error: exception.Error,
+		})
+
+		return true
+	}
+
+	return false
+}
+
+func badRequestError(c *gin.Context, err interface{}) bool {
+	exception, ok := err.(BadRequestError)
+	if ok {
+		c.JSON(http.StatusBadRequest, ErrorResponse{
 			Error: exception.Error,
 		})
 

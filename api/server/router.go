@@ -15,5 +15,6 @@ func AddRoutes(router *gin.Engine) {
 		unitGroup.POST("/", unitController.Create)
 		unitGroup.GET("/", unitController.GetAll)
 		unitGroup.GET("/:id", unitController.GetById)
+		unitGroup.PUT("/:id", unitController.Update)
 	}
 }

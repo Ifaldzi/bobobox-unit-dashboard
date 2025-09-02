@@ -57,3 +57,26 @@ func (service UnitService) FindById(id uuid.UUID) models.Unit {
 
 	return *unit
 }
+
+func (service UnitService) Update(id uuid.UUID, data dto.UpdateUnitRequest) models.Unit {
+	currentUnit := service.FindById(id)
+	if currentUnit.Status == "Occupied" && *data.Status == "Available" {
+		panic(exception.BadRequestError{
+			Error: "Cannot change status from \"Occupied\" to \"Available\"",
+		})
+	}
+
+	unit := models.Unit{
+		Name:   *data.Name,
+		Type:   *data.Type,
+		Status: *data.Status,
+	}
+
+	if err := service.repository.Update(id, &unit); err != nil {
+		panic(err)
+	}
+
+	unit.ID = id
+
+	return unit
+}

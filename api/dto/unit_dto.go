@@ -11,3 +11,9 @@ type GetAllUnitQuery struct {
 	Type   *string `form:"type"`
 	Status *string `form:"status"`
 }
+
+type UpdateUnitRequest struct {
+	Name   *string `json:"name"`
+	Type   *string `json:"type" binding:"oneof=capsule cabin"`
+	Status *string `json:"status" binding:"oneof=Available Occupied 'Cleaning In Progress' 'Maintenance Needed'"`
+}
