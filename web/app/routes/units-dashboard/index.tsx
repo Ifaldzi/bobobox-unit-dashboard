@@ -1,0 +1,228 @@
+import { useState } from "react";
+import { Button } from "~/components/ui/button";
+import { SelectInput } from "./components/select-input";
+import { Input } from "~/components/ui/input";
+
+type Unit = {
+  id: string;
+  name: string;
+  type: "cabin" | "capsule";
+  status: "Available" | "Occupied" | "Maintenance Needed";
+  updatedAt: string;
+};
+
+// TODO: Replace mock data with loader fetching from API once available
+const initialUnits: Unit[] = [
+  {
+    id: "1",
+    name: "Unit A1",
+    type: "cabin",
+    status: "Available",
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: "2",
+    name: "Unit B2",
+    type: "capsule",
+    status: "Occupied",
+    updatedAt: new Date().toISOString(),
+  },
+  {
+    id: "3",
+    name: "Unit C3",
+    type: "cabin",
+    status: "Maintenance Needed",
+    updatedAt: new Date().toISOString(),
+  },
+];
+
+export function meta() {
+  return [
+    { title: "Units Dashboard" },
+    { name: "description", content: "Manage and monitor units" },
+  ];
+}
+
+export default function UnitsDashboard() {
+  const [units, setUnits] = useState<Unit[]>(initialUnits);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [typeFilter, setTypeFilter] = useState<"All" | Unit["type"]>("All");
+  const [statusFilter, setStatusFilter] = useState<"All" | Unit["status"]>(
+    "All"
+  );
+
+  // TODO: Wire this to a mutation (action) that updates status in backend
+  function handleStatusChange(unitId: string, status: Unit["status"]) {
+    setUnits((prev) =>
+      prev.map((u) =>
+        u.id === unitId
+          ? { ...u, status, updatedAt: new Date().toISOString() }
+          : u
+      )
+    );
+  }
+
+  const filteredUnits = units.filter((u) => {
+    const matchesSearch = u.name
+      .toLowerCase()
+      .includes(searchQuery.toLowerCase());
+    const matchesType = typeFilter === "All" || u.type === typeFilter;
+    const matchesStatus = statusFilter === "All" || u.status === statusFilter;
+    return matchesSearch && matchesType && matchesStatus;
+  });
+
+  return (
+    <main className="container mx-auto p-4 space-y-4">
+      <header className="flex items-center justify-between gap-2">
+        <h1 className="text-2xl font-semibold">Units Dashboard</h1>
+        {/* TODO: Connect this to a route or dialog for creating a unit */}
+        <Button>Add Unit</Button>
+      </header>
+
+      {/* Filters */}
+      <section className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        {/* Search */}
+        <div className="col-span-1 md:col-span-1">
+          <Input
+            type="text"
+            placeholder="Search by name"
+            value={searchQuery}
+            inputMode="search"
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="rounded-md border border-input bg-background focus:outline-none focus:ring-2 focus:ring-primary/40"
+          />
+        </div>
+        {/* Type filter */}
+        <div>
+          <SelectInput
+            options={[
+              { value: "All", label: "All Type" },
+              { value: "cabin", label: "Cabin" },
+              { value: "capsule", label: "Capsule" },
+            ]}
+            value={typeFilter}
+            className="w-full"
+            onChange={(value) => setTypeFilter(value as typeof typeFilter)}
+          />
+        </div>
+        {/* Status filter */}
+        <div>
+          <SelectInput
+            options={[
+              { value: "All", label: "All Status" },
+              { value: "Available", label: "Available" },
+              { value: "Occupied", label: "Occupied" },
+              {
+                value: "Cleaning In Progress",
+                label: "Cleaning In Progress",
+              },
+              {
+                value: "Maintenance Needed",
+                label: "Maintenance Needed",
+              },
+            ]}
+            value={statusFilter}
+            className="w-full"
+            onChange={(value) => setStatusFilter(value as typeof statusFilter)}
+          />
+        </div>
+      </section>
+
+      {/* Responsive: table on md+, cards on small screens */}
+      <section>
+        <div className="hidden md:block overflow-x-auto rounded-md border border-border">
+          <table className="min-w-full divide-y divide-border">
+            <thead className="bg-primary/50">
+              <tr>
+                <th className="px-4 py-3 text-left text-sm font-medium text-white">
+                  Name
+                </th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-white">
+                  Type
+                </th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-white">
+                  Status
+                </th>
+                <th className="px-4 py-3 text-left text-sm font-medium text-white">
+                  Last Updated
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border bg-background">
+              {filteredUnits.map((unit) => (
+                <tr key={unit.id}>
+                  <td className="px-4 py-3 text-sm">{unit.name}</td>
+                  <td className="px-4 py-3 text-sm">
+                    {unit.type.charAt(0).toUpperCase() + unit.type.slice(1)}
+                  </td>
+                  <td className="px-4 py-3 text-sm">
+                    <SelectInput
+                      options={[
+                        { value: "Available", label: "Available" },
+                        { value: "Occupied", label: "Occupied" },
+                        {
+                          value: "Cleaning In Progress",
+                          label: "Cleaning In Progress",
+                        },
+                        {
+                          value: "Maintenance Needed",
+                          label: "Maintenance Needed",
+                        },
+                      ]}
+                      value={unit.status}
+                      className="w-full"
+                      onChange={(value) => console.log("Update status")}
+                    />
+                  </td>
+                  <td className="px-4 py-3 text-sm text-muted-foreground">
+                    {new Date(unit.updatedAt).toLocaleString()}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Mobile cards */}
+        <div className="md:hidden grid grid-cols-1 gap-3">
+          {filteredUnits.map((unit) => (
+            <div
+              key={unit.id}
+              className="rounded-lg border border-border bg-background p-4 shadow-sm"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="text-base font-medium">{unit.name}</h3>
+                  <p className="text-sm text-muted-foreground">{unit.type}</p>
+                </div>
+                <span className="shrink-0 rounded-full px-2 py-1 text-xs font-medium ring-1 ring-inset">
+                  {unit.status}
+                </span>
+              </div>
+              <div className="mt-3 flex items-center justify-between gap-2">
+                <p className="text-xs text-muted-foreground">
+                  Last Updated: {new Date(unit.updatedAt).toLocaleString()}
+                </p>
+                {/* TODO: Replace select with shadcn Select when installed */}
+                <select
+                  className="rounded-md border border-input bg-background px-2 py-1 text-xs focus:outline-none"
+                  value={unit.status}
+                  onChange={(e) =>
+                    handleStatusChange(
+                      unit.id,
+                      e.target.value as Unit["status"]
+                    )
+                  }
+                >
+                  <option value="Available">Available</option>
+                  <option value="Occupied">Occupied</option>
+                  <option value="Maintenance">Maintenance</option>
+                </select>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </main>
+  );
+}
