@@ -1,40 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { SelectInput } from "./components/select-input";
 import { Input } from "~/components/ui/input";
-
-type Unit = {
-  id: string;
-  name: string;
-  type: "cabin" | "capsule";
-  status: "Available" | "Occupied" | "Maintenance Needed";
-  updatedAt: string;
-};
-
-// TODO: Replace mock data with loader fetching from API once available
-const initialUnits: Unit[] = [
-  {
-    id: "1",
-    name: "Unit A1",
-    type: "cabin",
-    status: "Available",
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: "2",
-    name: "Unit B2",
-    type: "capsule",
-    status: "Occupied",
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: "3",
-    name: "Unit C3",
-    type: "cabin",
-    status: "Maintenance Needed",
-    updatedAt: new Date().toISOString(),
-  },
-];
+import type { Unit } from "~/models/unit";
+import { getUnitsList } from "~/api/units";
 
 export function meta() {
   return [
@@ -44,32 +13,52 @@ export function meta() {
 }
 
 export default function UnitsDashboard() {
-  const [units, setUnits] = useState<Unit[]>(initialUnits);
+  const [units, setUnits] = useState<Unit[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<"All" | Unit["type"]>("All");
   const [statusFilter, setStatusFilter] = useState<"All" | Unit["status"]>(
     "All"
   );
 
+  useEffect(() => {
+    async function load() {
+      try {
+        setIsLoading(true);
+        const params = {
+          name: searchQuery || undefined,
+          type: typeFilter !== "All" ? (typeFilter as string) : undefined,
+          status: statusFilter !== "All" ? (statusFilter as string) : undefined,
+        };
+
+        const data = await getUnitsList(params);
+
+        setUnits(data);
+      } catch (err) {
+        // TODO: Show user-friendly error state/toast
+        console.error("Failed to load units", err);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    // Debounce search to reduce requests
+    const debounceTimeout = 300; // ms
+    const handler = setTimeout(() => {
+      load();
+    }, debounceTimeout);
+
+    return () => clearTimeout(handler);
+  }, [searchQuery, typeFilter, statusFilter]);
+
   // TODO: Wire this to a mutation (action) that updates status in backend
   function handleStatusChange(unitId: string, status: Unit["status"]) {
     setUnits((prev) =>
       prev.map((u) =>
-        u.id === unitId
-          ? { ...u, status, updatedAt: new Date().toISOString() }
-          : u
+        u.id === unitId ? { ...u, status, lastUpdated: new Date() } : u
       )
     );
   }
-
-  const filteredUnits = units.filter((u) => {
-    const matchesSearch = u.name
-      .toLowerCase()
-      .includes(searchQuery.toLowerCase());
-    const matchesType = typeFilter === "All" || u.type === typeFilter;
-    const matchesStatus = statusFilter === "All" || u.status === statusFilter;
-    return matchesSearch && matchesType && matchesStatus;
-  });
 
   return (
     <main className="container mx-auto p-4 space-y-4">
@@ -149,78 +138,95 @@ export default function UnitsDashboard() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border bg-background">
-              {filteredUnits.map((unit) => (
-                <tr key={unit.id}>
-                  <td className="px-4 py-3 text-sm">{unit.name}</td>
-                  <td className="px-4 py-3 text-sm">
-                    {unit.type.charAt(0).toUpperCase() + unit.type.slice(1)}
-                  </td>
-                  <td className="px-4 py-3 text-sm">
-                    <SelectInput
-                      options={[
-                        { value: "Available", label: "Available" },
-                        { value: "Occupied", label: "Occupied" },
-                        {
-                          value: "Cleaning In Progress",
-                          label: "Cleaning In Progress",
-                        },
-                        {
-                          value: "Maintenance Needed",
-                          label: "Maintenance Needed",
-                        },
-                      ]}
-                      value={unit.status}
-                      className="w-full"
-                      onChange={(value) => console.log("Update status")}
-                    />
-                  </td>
-                  <td className="px-4 py-3 text-sm text-muted-foreground">
-                    {new Date(unit.updatedAt).toLocaleString()}
+              {isLoading && (
+                <tr>
+                  <td
+                    className="px-4 py-6 text-sm text-muted-foreground"
+                    colSpan={4}
+                  >
+                    Loading units...
                   </td>
                 </tr>
-              ))}
+              )}
+              {!isLoading &&
+                units.map((unit) => (
+                  <tr key={unit.id}>
+                    <td className="px-4 py-3 text-sm">{unit.name}</td>
+                    <td className="px-4 py-3 text-sm">
+                      {unit.type.charAt(0).toUpperCase() + unit.type.slice(1)}
+                    </td>
+                    <td className="px-4 py-3 text-sm">
+                      <SelectInput
+                        options={[
+                          { value: "Available", label: "Available" },
+                          { value: "Occupied", label: "Occupied" },
+                          {
+                            value: "Cleaning In Progress",
+                            label: "Cleaning In Progress",
+                          },
+                          {
+                            value: "Maintenance Needed",
+                            label: "Maintenance Needed",
+                          },
+                        ]}
+                        value={unit.status}
+                        className="w-full"
+                        onChange={(value) => console.log("Update status")}
+                      />
+                    </td>
+                    <td className="px-4 py-3 text-sm text-muted-foreground">
+                      {unit.lastUpdated.toLocaleString()}
+                    </td>
+                  </tr>
+                ))}
             </tbody>
           </table>
         </div>
 
         {/* Mobile cards */}
         <div className="md:hidden grid grid-cols-1 gap-3">
-          {filteredUnits.map((unit) => (
-            <div
-              key={unit.id}
-              className="rounded-lg border border-border bg-background p-4 shadow-sm"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h3 className="text-base font-medium">{unit.name}</h3>
-                  <p className="text-sm text-muted-foreground">{unit.type}</p>
-                </div>
-                <span className="shrink-0 rounded-full px-2 py-1 text-xs font-medium ring-1 ring-inset">
-                  {unit.status}
-                </span>
-              </div>
-              <div className="mt-3 flex items-center justify-between gap-2">
-                <p className="text-xs text-muted-foreground">
-                  Last Updated: {new Date(unit.updatedAt).toLocaleString()}
-                </p>
-                {/* TODO: Replace select with shadcn Select when installed */}
-                <select
-                  className="rounded-md border border-input bg-background px-2 py-1 text-xs focus:outline-none"
-                  value={unit.status}
-                  onChange={(e) =>
-                    handleStatusChange(
-                      unit.id,
-                      e.target.value as Unit["status"]
-                    )
-                  }
-                >
-                  <option value="Available">Available</option>
-                  <option value="Occupied">Occupied</option>
-                  <option value="Maintenance">Maintenance</option>
-                </select>
-              </div>
+          {isLoading && (
+            <div className="rounded-lg border border-border bg-background p-4 text-sm text-muted-foreground">
+              Loading units...
             </div>
-          ))}
+          )}
+          {!isLoading &&
+            units.map((unit) => (
+              <div
+                key={unit.id}
+                className="rounded-lg border border-border bg-background p-4 shadow-sm"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 className="text-base font-medium">{unit.name}</h3>
+                    <p className="text-sm text-muted-foreground">{unit.type}</p>
+                  </div>
+                  <span className="shrink-0 rounded-full px-2 py-1 text-xs font-medium ring-1 ring-inset">
+                    {unit.status}
+                  </span>
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-2">
+                  <p className="text-xs text-muted-foreground">
+                    Last Updated: {unit.lastUpdated.toLocaleString()}
+                  </p>
+                  {/* TODO: Replace select with shadcn Select when installed */}
+                  <select
+                    className="rounded-md border border-input bg-background px-2 py-1 text-xs focus:outline-none"
+                    value={unit.status}
+                    onChange={(e) =>
+                      handleStatusChange(
+                        unit.id,
+                        e.target.value as Unit["status"]
+                      )
+                    }
+                  >
+                    <option value="Available">Available</option>
+                    <option value="Occupied">Occupied</option>
+                    <option value="Maintenance">Maintenance</option>
+                  </select>
+                </div>
+              </div>
+            ))}
         </div>
       </section>
     </main>
