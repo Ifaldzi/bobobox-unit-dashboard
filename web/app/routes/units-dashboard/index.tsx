@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Button } from "~/components/ui/button";
 import { SelectInput } from "./components/select-input";
 import { Input } from "~/components/ui/input";
-import type { Unit } from "~/models/unit";
+import { AddUnitModal } from "./components/add-unit-modal";
+import type { Unit, UnitType, UnitStatus } from "~/models/unit";
 import { getUnitsList } from "~/api/units";
 
 export function meta() {
@@ -20,6 +21,7 @@ export default function UnitsDashboard() {
   const [statusFilter, setStatusFilter] = useState<"All" | Unit["status"]>(
     "All"
   );
+  const [isAddUnitModalOpen, setIsAddUnitModalOpen] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -60,12 +62,26 @@ export default function UnitsDashboard() {
     );
   }
 
+  // TODO: Implement the actual logic for adding a new unit to the backend
+  function handleAddUnit(unitData: {
+    name: string;
+    type: UnitType;
+    status: UnitStatus;
+  }) {
+    const newUnit: Partial<Unit> = {
+      name: unitData.name,
+      type: unitData.type,
+      status: unitData.status,
+    };
+
+    setIsAddUnitModalOpen(false);
+  }
+
   return (
     <main className="container mx-auto p-4 space-y-4">
       <header className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold">Units Dashboard</h1>
-        {/* TODO: Connect this to a route or dialog for creating a unit */}
-        <Button>Add Unit</Button>
+        <Button onClick={() => setIsAddUnitModalOpen(true)}>Add Unit</Button>
       </header>
 
       {/* Filters */}
@@ -229,6 +245,13 @@ export default function UnitsDashboard() {
             ))}
         </div>
       </section>
+
+      {/* Add Unit Modal */}
+      <AddUnitModal
+        isOpen={isAddUnitModalOpen}
+        onClose={() => setIsAddUnitModalOpen(false)}
+        onAddUnit={handleAddUnit}
+      />
     </main>
   );
 }
