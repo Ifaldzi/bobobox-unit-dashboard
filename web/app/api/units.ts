@@ -75,3 +75,43 @@ export async function createUnit(payload: {
 
   return created;
 }
+
+export async function updateUnit(
+  id: string,
+  payload: {
+    name: string;
+    type: string;
+    status: string;
+  }
+): Promise<Unit> {
+  const url = new URL(`/units/${id}`, API_BASE);
+
+  const res = await fetch(url.toString(), {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify({
+      name: payload.name,
+      type: payload.type,
+      status: payload.status,
+    }),
+  });
+
+  if (!res.ok) {
+    throw new Error(`Failed to update unit: ${res.status} ${res.statusText}`);
+  }
+
+  const data = await res.json();
+
+  const updated: Unit = {
+    id: data.id,
+    name: data.name,
+    type: data.type,
+    status: data.status,
+    lastUpdated: new Date(data.last_updated),
+  };
+
+  return updated;
+}

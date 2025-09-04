@@ -4,7 +4,7 @@ import { SelectInput } from "./components/select-input";
 import { Input } from "~/components/ui/input";
 import { AddUnitModal } from "./components/add-unit-modal";
 import type { Unit, UnitType, UnitStatus } from "~/models/unit";
-import { getUnitsList, createUnit } from "~/api/units";
+import { getUnitsList, createUnit, updateUnit } from "~/api/units";
 
 export function meta() {
   return [
@@ -23,6 +23,9 @@ export default function UnitsDashboard() {
   );
   const [isAddUnitModalOpen, setIsAddUnitModalOpen] = useState(false);
   const [isSubmittingUnit, setIsSubmittingUnit] = useState(false);
+  const [updatingUnitIds, setUpdatingUnitIds] = useState<
+    Record<string, boolean>
+  >({});
 
   useEffect(() => {
     async function load() {
@@ -54,13 +57,40 @@ export default function UnitsDashboard() {
     return () => clearTimeout(handler);
   }, [searchQuery, typeFilter, statusFilter]);
 
-  // TODO: Wire this to a mutation (action) that updates status in backend
-  function handleStatusChange(unitId: string, status: Unit["status"]) {
+  async function handleStatusChange(unitId: string, status: Unit["status"]) {
+    const previousUnits = units;
+
+    // optimistic UI update
     setUnits((prev) =>
       prev.map((u) =>
         u.id === unitId ? { ...u, status, lastUpdated: new Date() } : u
       )
     );
+
+    // mark as updating
+    setUpdatingUnitIds((prev) => ({ ...prev, [unitId]: true }));
+
+    try {
+      const target = previousUnits.find((u) => u.id === unitId);
+      if (!target) throw new Error("Unit not found");
+
+      // TODO: confirm backend accepts partial update; sending full payload as per instruction
+      await updateUnit(unitId, {
+        name: target.name,
+        type: target.type,
+        status,
+      });
+    } catch (err) {
+      // rollback on failure
+      setUnits(previousUnits);
+      // TODO: Show user-friendly error toast
+      console.error("Failed to update unit status", err);
+    } finally {
+      setUpdatingUnitIds((prev) => {
+        const { [unitId]: _removed, ...rest } = prev;
+        return rest;
+      });
+    }
   }
 
   // TODO: Add optimistic update with rollback on failure
@@ -185,7 +215,9 @@ export default function UnitsDashboard() {
                     <td className="px-4 py-3 text-sm">
                       <SelectInput
                         options={[
-                          { value: "Available", label: "Available" },
+                          ...(unit.status == "Occupied"
+                            ? []
+                            : [{ value: "Available", label: "Available" }]),
                           { value: "Occupied", label: "Occupied" },
                           {
                             value: "Cleaning In Progress",
@@ -198,7 +230,11 @@ export default function UnitsDashboard() {
                         ]}
                         value={unit.status}
                         className="w-full"
-                        onChange={(value) => console.log("Update status")}
+                        disabled={!!updatingUnitIds[unit.id]}
+                        loading={!!updatingUnitIds[unit.id]}
+                        onChange={(value) =>
+                          handleStatusChange(unit.id, value as Unit["status"])
+                        }
                       />
                     </td>
                     <td className="px-4 py-3 text-sm text-muted-foreground">
