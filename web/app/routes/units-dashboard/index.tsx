@@ -205,6 +205,16 @@ export default function UnitsDashboard() {
                   </td>
                 </tr>
               )}
+              {!isLoading && units.length === 0 && (
+                <tr>
+                  <td
+                    className="px-4 py-6 text-sm text-muted-foreground"
+                    colSpan={4}
+                  >
+                    No unit available, try to add it first
+                  </td>
+                </tr>
+              )}
               {!isLoading &&
                 units.map((unit) => (
                   <tr key={unit.id}>
@@ -251,6 +261,11 @@ export default function UnitsDashboard() {
           {isLoading && (
             <div className="rounded-lg border border-border bg-background p-4 text-sm text-muted-foreground">
               Loading units...
+            </div>
+          )}
+          {!isLoading && units.length === 0 && (
+            <div className="rounded-lg border border-border bg-background p-4 text-sm text-muted-foreground">
+              No unit available, try to add it first
             </div>
           )}
           {!isLoading &&
