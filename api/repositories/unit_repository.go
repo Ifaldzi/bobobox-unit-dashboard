@@ -72,6 +72,7 @@ func (repo UnitRepository) FindById(id uuid.UUID) (*models.Unit, error) {
 }
 
 func (repo UnitRepository) Update(id uuid.UUID, data *models.Unit) error {
+	data.LastUpdated = time.Now()
 	result := repo.DB.Model(&models.Unit{}).Where("id = ?", id).Updates(data)
 	if result.Error != nil {
 		return result.Error
