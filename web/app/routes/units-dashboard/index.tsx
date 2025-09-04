@@ -5,6 +5,7 @@ import { Input } from "~/components/ui/input";
 import { AddUnitModal } from "./components/add-unit-modal";
 import type { Unit, UnitType, UnitStatus } from "~/models/unit";
 import { getUnitsList, createUnit, updateUnit } from "~/api/units";
+import { toast } from "sonner";
 
 export function meta() {
   return [
@@ -41,8 +42,7 @@ export default function UnitsDashboard() {
 
         setUnits(data);
       } catch (err) {
-        // TODO: Show user-friendly error state/toast
-        console.error("Failed to load units", err);
+        toast.error("Error", { description: (err as Error).message });
       } finally {
         setIsLoading(false);
       }
@@ -74,17 +74,17 @@ export default function UnitsDashboard() {
       const target = previousUnits.find((u) => u.id === unitId);
       if (!target) throw new Error("Unit not found");
 
-      // TODO: confirm backend accepts partial update; sending full payload as per instruction
       await updateUnit(unitId, {
         name: target.name,
         type: target.type,
         status,
       });
+
+      toast.success("Success", { description: "Status updated" });
     } catch (err) {
       // rollback on failure
       setUnits(previousUnits);
-      // TODO: Show user-friendly error toast
-      console.error("Failed to update unit status", err);
+      toast.error("Error", { description: (err as Error).message });
     } finally {
       setUpdatingUnitIds((prev) => {
         const { [unitId]: _removed, ...rest } = prev;
@@ -93,7 +93,6 @@ export default function UnitsDashboard() {
     }
   }
 
-  // TODO: Add optimistic update with rollback on failure
   async function handleAddUnit(unitData: {
     name: string;
     type: UnitType;
@@ -110,9 +109,10 @@ export default function UnitsDashboard() {
       // Insert the created unit on top
       setUnits((prev) => [created, ...prev]);
       setIsAddUnitModalOpen(false);
-    } catch (error) {
-      // TODO: Show user-friendly error toast
-      console.error("Failed to create unit", error);
+
+      toast.success("Success", { description: "New unit created" });
+    } catch (err) {
+      toast.error("Error", { description: (err as Error).message });
     } finally {
       setIsSubmittingUnit(false);
     }
