@@ -264,29 +264,34 @@ export default function UnitsDashboard() {
                     <h3 className="text-base font-medium">{unit.name}</h3>
                     <p className="text-sm text-muted-foreground">{unit.type}</p>
                   </div>
-                  <span className="shrink-0 rounded-full px-2 py-1 text-xs font-medium ring-1 ring-inset">
-                    {unit.status}
-                  </span>
+                  <SelectInput
+                    options={[
+                      ...(unit.status == "Occupied"
+                        ? []
+                        : [{ value: "Available", label: "Available" }]),
+                      { value: "Occupied", label: "Occupied" },
+                      {
+                        value: "Cleaning In Progress",
+                        label: "Cleaning In Progress",
+                      },
+                      {
+                        value: "Maintenance Needed",
+                        label: "Maintenance Needed",
+                      },
+                    ]}
+                    value={unit.status}
+                    className="w-1/2"
+                    disabled={!!updatingUnitIds[unit.id]}
+                    loading={!!updatingUnitIds[unit.id]}
+                    onChange={(value) =>
+                      handleStatusChange(unit.id, value as Unit["status"])
+                    }
+                  />
                 </div>
                 <div className="mt-3 flex items-center justify-between gap-2">
                   <p className="text-xs text-muted-foreground">
                     Last Updated: {unit.lastUpdated.toLocaleString()}
                   </p>
-                  {/* TODO: Replace select with shadcn Select when installed */}
-                  <select
-                    className="rounded-md border border-input bg-background px-2 py-1 text-xs focus:outline-none"
-                    value={unit.status}
-                    onChange={(e) =>
-                      handleStatusChange(
-                        unit.id,
-                        e.target.value as Unit["status"]
-                      )
-                    }
-                  >
-                    <option value="Available">Available</option>
-                    <option value="Occupied">Occupied</option>
-                    <option value="Maintenance">Maintenance</option>
-                  </select>
                 </div>
               </div>
             ))}
