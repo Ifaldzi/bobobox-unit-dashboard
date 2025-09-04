@@ -15,6 +15,7 @@ interface props {
   value: string;
   className?: string;
   onChange: (value: string) => void;
+  disabled?: boolean;
 }
 
 export function SelectInput({
@@ -23,10 +24,12 @@ export function SelectInput({
   value,
   className,
   onChange,
+  disabled,
 }: props) {
   return (
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger
+        disabled={disabled}
         className={`${className} focus:ring-primary/40 focus:outline-none focus:ring-2`}
       >
         <SelectValue placeholder={placeholder} />

@@ -4,7 +4,7 @@ import { SelectInput } from "./components/select-input";
 import { Input } from "~/components/ui/input";
 import { AddUnitModal } from "./components/add-unit-modal";
 import type { Unit, UnitType, UnitStatus } from "~/models/unit";
-import { getUnitsList } from "~/api/units";
+import { getUnitsList, createUnit } from "~/api/units";
 
 export function meta() {
   return [
@@ -22,6 +22,7 @@ export default function UnitsDashboard() {
     "All"
   );
   const [isAddUnitModalOpen, setIsAddUnitModalOpen] = useState(false);
+  const [isSubmittingUnit, setIsSubmittingUnit] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -62,19 +63,29 @@ export default function UnitsDashboard() {
     );
   }
 
-  // TODO: Implement the actual logic for adding a new unit to the backend
-  function handleAddUnit(unitData: {
+  // TODO: Add optimistic update with rollback on failure
+  async function handleAddUnit(unitData: {
     name: string;
     type: UnitType;
     status: UnitStatus;
   }) {
-    const newUnit: Partial<Unit> = {
-      name: unitData.name,
-      type: unitData.type,
-      status: unitData.status,
-    };
+    try {
+      setIsSubmittingUnit(true);
+      const created = await createUnit({
+        name: unitData.name,
+        type: unitData.type,
+        status: unitData.status,
+      });
 
-    setIsAddUnitModalOpen(false);
+      // Insert the created unit on top
+      setUnits((prev) => [created, ...prev]);
+      setIsAddUnitModalOpen(false);
+    } catch (error) {
+      // TODO: Show user-friendly error toast
+      console.error("Failed to create unit", error);
+    } finally {
+      setIsSubmittingUnit(false);
+    }
   }
 
   return (
@@ -251,6 +262,7 @@ export default function UnitsDashboard() {
         isOpen={isAddUnitModalOpen}
         onClose={() => setIsAddUnitModalOpen(false)}
         onAddUnit={handleAddUnit}
+        isSubmitting={isSubmittingUnit}
       />
     </main>
   );
