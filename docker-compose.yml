@@ -1,0 +1,25 @@
+version: "1.0"
+
+services:
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: unit-dashboard-api
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./api:/app/*.db
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    container_name: unit-dashboard-web
+    ports:
+      - "3000:80"
+    environment:
+      - VITE_API_BASE_URL=unit-dashboard-api:8080
+      - PORT=3000
+    restart: unless-stopped
